@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DEVA's MUSIC | Songbook</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      line-height: 1.5;
+    }
+    .container { max-width: 760px; margin: 0 auto; }
+    header { margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+    header h1 { font-size: 1.4rem; color: var(--accent); }
+    header p { font-size: 0.85rem; color: var(--muted); }
+    .search-box {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 1rem;
+      margin-bottom: 16px;
+      outline: none;
+    }
+    .search-box:focus { border-color: var(--accent); }
+    .song-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .song-item:hover { border-color: var(--accent); }
+    .song-item h3 { font-size: 1rem; margin-bottom: 2px; }
+    .song-item span { font-size: 0.8rem; color: var(--muted); }
+    .badge {
+      background: #0ea5e922;
+      color: var(--accent);
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .hidden { display: none; }
+    .btn {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn-primary {
+      background: var(--accent-dark);
+      border-color: var(--accent);
+      font-weight: 600;
+      text-decoration: none;
+      display: inline-block;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      margin: 14px 0;
+    }
+    .yt-wrap {
+      position: relative;
+      padding-bottom: 56.25%;
+      height: 0;
+      overflow: hidden;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      background: #000;
+    }
+    .yt-wrap iframe {
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%; border: 0;
+    }
+    .chart-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      overflow-x: auto;
+      font-family: 'Consolas', 'Courier New', monospace;
+      white-space: pre;
+      line-height: 1.7;
+      color: #e2e8f0;
+    }
+    .sequencer-box {
+      margin-top: 16px;
+      background: #0ea5e915;
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      padding: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>DEVA's MUSIC — Songbook</h1>
+      <p>Chord Angka Gratis &bull; Referensi Play &amp; Sequencer</p>
+    </header>
+
+    <!-- Halaman Daftar Lagu -->
+    <div id="listView">
+      <input type="text" id="searchInput" class="search-box" placeholder="Cari judul atau artis..." />
+      <div id="songList"></div>
+    </div>
+
+    <!-- Halaman Detail Lagu -->
+    <div id="detailView" class="hidden">
+      <button class="btn" id="backBtn">&larr; Kembali ke Daftar</button>
+      <div class="toolbar">
+        <div>
+          <h2 id="detailTitle" style="font-size:1.3rem;"></h2>
+          <p id="detailMeta" style="font-size:0.85rem; color:var(--muted);"></p>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button class="btn" id="fontDown">A-</button>
+          <button class="btn" id="fontUp">A+</button>
+        </div>
+      </div>
+
+      <div id="ytContainer" class="yt-wrap hidden">
+        <iframe id="ytFrame" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+      </div>
+
+      <div id="chartBox" class="chart-box" style="font-size: 16px;"></div>
+
+      <div id="seqBox" class="sequencer-box hidden">
+        <div>
+          <strong style="font-size:0.95rem;">Butuh Full Sequencer lagu ini?</strong>
+          <div id="seqPrice" style="font-size:0.8rem; color:var(--muted);"></div>
+        </div>
+        <a id="seqLink" class="btn btn-primary" target="_blank" rel="noopener">Beli / Order</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let songs = [];
+    let fontSize = 16;
+
+    const listView = document.getElementById('listView');
+    const detailView = document.getElementById('detailView');
+    const songList = document.getElementById('songList');
+    const searchInput = document.getElementById('searchInput');
+    const chartBox = document.getElementById('chartBox');
+    const ytContainer = document.getElementById('ytContainer');
+    const ytFrame = document.getElementById('ytFrame');
+    const seqBox = document.getElementById('seqBox');
+    const seqLink = document.getElementById('seqLink');
+    const seqPrice = document.getElementById('seqPrice');
+
+    fetch('songs.json')
+      .then(r => r.json())
+      .then(data => {
+        songs = data;
+        renderList(songs);
+      });
+
+    function renderList(items) {
+      songList.innerHTML = '';
+      if (!items.length) {
+        songList.innerHTML = '<p style="color:var(--muted);">Lagu tidak ditemukan.</p>';
+        return;
+      }
+      items.forEach(song => {
+        const el = document.createElement('div');
+        el.className = 'song-item';
+        el.innerHTML = `
+          <div>
+            <h3>${song.title}</h3>
+            <span>${song.artist} &bull; BPM: ${song.bpm}</span>
+          </div>
+          <div class="badge">Key: ${song.key}</div>
+        `;
+        el.onclick = () => openSong(song);
+        songList.appendChild(el);
+      });
+    }
+
+    function openSong(song) {
+      document.getElementById('detailTitle').textContent = song.title;
+      document.getElementById('detailMeta').textContent = `${song.artist} • Key asli: ${song.key} • Birama: ${song.timeSignature} • BPM: ${song.bpm}`;
+      chartBox.textContent = song.chart;
+
+      if (song.youtubeId) {
+        ytFrame.src = `https://www.youtube.com/embed/${song.youtubeId}`;
+        ytContainer.classList.remove('hidden');
+      } else {
+        ytFrame.src = '';
+        ytContainer.classList.add('hidden');
+      }
+
+      if (song.buyLink) {
+        seqPrice.textContent = song.price ? `Mulai ${song.price}` : 'Siap pakai untuk live';
+        seqLink.href = song.buyLink;
+        seqBox.classList.remove('hidden');
+      } else {
+        seqBox.classList.add('hidden');
+      }
+
+      listView.classList.add('hidden');
+      detailView.classList.remove('hidden');
+      window.scrollTo(0, 0);
+    }
+
+    document.getElementById('backBtn').onclick = () => {
+      ytFrame.src = '';
+      detailView.classList.add('hidden');
+      listView.classList.remove('hidden');
+    };
+
+    searchInput.addEventListener('input', (e) => {
+      const q = e.target.value.toLowerCase();
+      const filtered = songs.filter(s =>
+        s.title.toLowerCase().includes(q) || s.artist.toLowerCase().includes(q)
+      );
+      renderList(filtered);
+    });
+
+    document.getElementById('fontUp').onclick = () => {
+      fontSize = Math.min(28, fontSize + 2);
+      chartBox.style.fontSize = fontSize + 'px';
+    };
+    document.getElementById('fontDown').onclick = () => {
+      fontSize = Math.max(12, fontSize - 2);
+      chartBox.style.fontSize = fontSize + 'px';
+    };
+  </script>
+</body>
+</html>
